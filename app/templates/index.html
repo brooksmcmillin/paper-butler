@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Browser</title>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8f9fa;
+            color: #333;
+        }
+
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search input {
+            padding: 10px 15px;
+            width: 300px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+
+        .search input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .paper {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            transition: box-shadow 0.2s;
+        }
+
+        .paper:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .paper-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .paper-author {
+            color: #666;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .paper-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            text-decoration: none;
+            display: inline-block;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-view {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-remarkable {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-reindex {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: #333;
+            color: white;
+            border-radius: 8px;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .empty-state h2 {
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 600px) {
+            .search input {
+                width: 200px;
+            }
+
+            .paper-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Paper Browser</h1>
+        <button class="btn btn-reindex"
+                hx-post="/reindex"
+                hx-swap="none"
+                hx-on::after-request="showReindexToast(event)">
+            Reindex Papers
+        </button>
+    </div>
+
+    <div class="search">
+        <form action="/" method="get">
+            <input type="text" name="q" placeholder="Search papers..."
+                   value="{{ query or '' }}" autofocus>
+            <button type="submit" class="btn btn-view">Search</button>
+        </form>
+    </div>
+
+    <div class="papers">
+        {% if papers %}
+            {% for paper in papers %}
+            <div class="paper">
+                <div class="paper-title">{{ paper.title }}</div>
+                <div class="paper-author">{{ paper.author }} &middot; {{ paper.filename }}</div>
+                <div class="paper-actions">
+                    <a href="/papers/{{ paper.id }}/view" target="_blank" class="btn btn-view">
+                        View PDF
+                    </a>
+                    <button class="btn btn-remarkable"
+                            hx-post="/papers/{{ paper.id }}/remarkable"
+                            hx-swap="none"
+                            hx-on::after-request="showToast(event)">
+                        Send to Remarkable
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <h2>No papers found</h2>
+                {% if query %}
+                    <p>No results for "{{ query }}". Try a different search term.</p>
+                {% else %}
+                    <p>Click "Reindex Papers" to scan your PDF folder.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        function showToast(event) {
+            const toast = document.getElementById('toast');
+            if (event.detail.successful) {
+                toast.textContent = 'Sent to Remarkable!';
+                toast.style.background = '#27ae60';
+            } else {
+                toast.textContent = 'Failed to send';
+                toast.style.background = '#e74c3c';
+            }
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        function showReindexToast(event) {
+            const toast = document.getElementById('toast');
+            if (event.detail.successful) {
+                const response = JSON.parse(event.detail.xhr.responseText);
+                toast.textContent = `Indexed ${response.indexed} papers`;
+                toast.style.background = '#27ae60';
+                // Reload the page to show updated papers
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                toast.textContent = 'Failed to reindex';
+                toast.style.background = '#e74c3c';
+            }
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+    </script>
+</body>
+</html>
