@@ -23,7 +23,7 @@ PAPERS_DIR = Path(os.environ.get("PAPERS_DIR", "/papers"))
 
 
 @app.get("/", response_class=HTMLResponse)
-async def index(request: Request, q: str = None):
+async def index(request: Request, q: str | None = None):
     """Main page - list or search papers."""
     db = get_db()
     if q:
@@ -64,7 +64,7 @@ async def send_paper_to_remarkable(paper_id: int):
         raise HTTPException(status_code=404, detail="Paper not found")
 
     try:
-        result = send_to_remarkable(paper.filepath)
+        result = send_to_remarkable(paper.filepath, title=paper.title)
         return {"status": "sent", "paper": paper.title, "message": result["message"]}
     except RemarkableError as e:
         raise HTTPException(status_code=500, detail=str(e))
