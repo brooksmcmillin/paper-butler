@@ -4,9 +4,9 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - /path/to/your/paperlib/papers:/papers:ro  # Your Paperlib PDF folder
-      - ./data:/data                               # SQLite database
-      - ./scripts:/scripts:ro                      # Your remarkable script
+      - /home/brooks/paperlib:/papers:ro  # Your Paperlib PDF folder
+      - ./data:/data                       # SQLite database
+      - ./scripts:/scripts:ro              # Your remarkable script
     environment:
       - PAPERS_DIR=/papers
       - DATA_DIR=/data

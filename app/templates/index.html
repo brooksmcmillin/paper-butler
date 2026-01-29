@@ -17,11 +17,21 @@
             padding: 20px;
             background: #f8f9fa;
             color: #333;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body.dark-mode {
+            background: #1a1a1a;
+            color: #e4e4e4;
         }
 
         h1 {
             color: #2c3e50;
             margin-bottom: 20px;
+        }
+
+        body.dark-mode h1 {
+            color: #e4e4e4;
         }
 
         .header {
@@ -44,6 +54,14 @@
             font-size: 16px;
             border: 1px solid #ddd;
             border-radius: 5px;
+            background: white;
+            color: #333;
+        }
+
+        body.dark-mode .search input {
+            background: #2d2d2d;
+            color: #e4e4e4;
+            border-color: #444;
         }
 
         .search input:focus {
@@ -60,8 +78,17 @@
             transition: box-shadow 0.2s;
         }
 
+        body.dark-mode .paper {
+            background: #2d2d2d;
+            border-color: #444;
+        }
+
         .paper:hover {
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        body.dark-mode .paper:hover {
+            box-shadow: 0 2px 8px rgba(255,255,255,0.1);
         }
 
         .paper-title {
@@ -69,12 +96,23 @@
             font-weight: 600;
             margin-bottom: 5px;
             color: #2c3e50;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            hyphens: auto;
+        }
+
+        body.dark-mode .paper-title {
+            color: #e4e4e4;
         }
 
         .paper-author {
             color: #666;
             margin-bottom: 10px;
             font-size: 14px;
+        }
+
+        body.dark-mode .paper-author {
+            color: #aaa;
         }
 
         .paper-actions {
@@ -137,8 +175,33 @@
             color: #666;
         }
 
+        body.dark-mode .empty-state {
+            color: #aaa;
+        }
+
         .empty-state h2 {
             margin-bottom: 10px;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: 2px solid #333;
+            color: #333;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .theme-toggle {
+            border-color: #e4e4e4;
+            color: #e4e4e4;
+        }
+
+        .theme-toggle:hover {
+            opacity: 0.8;
         }
 
         @media (max-width: 600px) {
@@ -155,12 +218,17 @@
 <body>
     <div class="header">
         <h1>Paper Browser</h1>
-        <button class="btn btn-reindex"
-                hx-post="/reindex"
-                hx-swap="none"
-                hx-on::after-request="showReindexToast(event)">
-            Reindex Papers
-        </button>
+        <div style="display: flex; gap: 10px;">
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <span id="theme-icon">☀️</span>
+            </button>
+            <button class="btn btn-reindex"
+                    hx-post="/reindex"
+                    hx-swap="none"
+                    hx-on::after-request="showReindexToast(event)">
+                Reindex Papers
+            </button>
+        </div>
     </div>
 
     <div class="search">
@@ -205,6 +273,35 @@
     <div id="toast" class="toast"></div>
 
     <script>
+        // Dark mode initialization - default to dark mode
+        (function() {
+            const savedTheme = localStorage.getItem('theme');
+            const prefersDark = savedTheme === 'dark' || (!savedTheme); // Default to dark if no saved preference
+
+            if (prefersDark) {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-icon').textContent = '☀️';
+            } else {
+                document.body.classList.remove('dark-mode');
+                document.getElementById('theme-icon').textContent = '🌙';
+            }
+        })();
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+
+            if (body.classList.contains('dark-mode')) {
+                body.classList.remove('dark-mode');
+                icon.textContent = '🌙';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.add('dark-mode');
+                icon.textContent = '☀️';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
         function showToast(event) {
             const toast = document.getElementById('toast');
             if (event.detail.successful) {
