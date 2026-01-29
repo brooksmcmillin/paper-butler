@@ -4,7 +4,6 @@ import os
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional
 
 DB_PATH = Path(os.environ.get("DATA_DIR", "/data")) / "papers.db"
 
@@ -76,7 +75,7 @@ class PaperDB:
         self.conn.execute("INSERT INTO papers_fts(papers_fts) VALUES('rebuild')")
         self.conn.commit()
 
-    def search(self, query: str) -> List[Paper]:
+    def search(self, query: str) -> list[Paper]:
         """Search papers using full-text search."""
         cursor = self.conn.execute(
             """
@@ -90,7 +89,7 @@ class PaperDB:
         )
         return [Paper(*row) for row in cursor.fetchall()]
 
-    def list_recent(self, limit: int = 50) -> List[Paper]:
+    def list_recent(self, limit: int = 50) -> list[Paper]:
         """List most recently modified papers."""
         cursor = self.conn.execute(
             """
@@ -100,14 +99,14 @@ class PaperDB:
         )
         return [Paper(*row) for row in cursor.fetchall()]
 
-    def get(self, paper_id: int) -> Optional[Paper]:
+    def get(self, paper_id: int) -> Paper | None:
         """Get a single paper by ID."""
         cursor = self.conn.execute("SELECT * FROM papers WHERE id = ?", (paper_id,))
         row = cursor.fetchone()
         return Paper(*row) if row else None
 
 
-_db: Optional[PaperDB] = None
+_db: PaperDB | None = None
 
 
 def get_db() -> PaperDB:
